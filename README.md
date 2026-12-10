@@ -26,7 +26,8 @@ python src/step1_aggregate.py    # 2. trips -> hourly pickups per station (top 5
 python src/step2_features.py     # 3. add weather, holidays, lagged demand
 python src/step3_train_eval.py   # 4. fit baselines + ridge + LightGBM; validation & test metrics
 python src/step4_analysis.py     # 5. error breakdowns, bootstrap CI, figures for the webpage
-python -m unittest discover tests  # 6. tests for predict.py (input handling + consistency)
+python src/step5_weather_ablation.py  # 6. stress test: LightGBM retrained with no weather inputs
+python -m unittest discover tests  # 7. tests for predict.py (input handling + consistency)
 ```
 
 | Step | Produces | Shown on webpage as |
@@ -35,6 +36,7 @@ python -m unittest discover tests  # 6. tests for predict.py (input handling + c
 | 2 | `data/processed/features.parquet` | Model inputs |
 | 3 | `results/metrics.json`, `test_predictions.parquet`, `lightgbm_model.txt`, `lightgbm_feature_importance.csv` | Results table |
 | 4 | `results/error_breakdown.csv`, `station_errors.csv`, `worst_hours.csv`, `bootstrap.json`, `docs/figures/*.png` | All charts, "Where it still fails", confidence interval |
+| 5 | `results/weather_ablation.csv` | "Stress test: what if the model doesn't know the weather?" table |
 
 The processed data, trained model and results are committed, so you can skip
 steps 1–5 and go straight to `predict.py` or the tests. Only the raw trip files (~1.1 GB unzipped) are left

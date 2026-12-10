@@ -75,7 +75,7 @@
 <div class="tiles">
   <div class="tile"><div class="num">−16%</div><div class="lbl">forecast error vs. the non-AI baseline on held-out months (95% CI: −14% to −19%)</div></div>
   <div class="tile"><div class="num">50 / 50</div><div class="lbl">stations where the model beat the baseline</div></div>
-  <div class="tile"><div class="num">−49%</div><div class="lbl">error in heavy rain, where fixed averages fail the most</div></div>
+  <div class="tile"><div class="num">−12%</div><div class="lbl">error vs. the baseline even with <em>no</em> weather information (stress test, section 5)</div></div>
 </div>
 
 <!-- ============================================================ -->
@@ -219,7 +219,8 @@ On Tuesday at 5pm the actual count drops to 0 while LightGBM expects about 37. T
 <h3>Where does the improvement come from?</h3>
 <figure><img src="figures/mae_by_condition.png" alt="Grouped bar chart of error by condition for historical average and LightGBM.">
 <figcaption>The model helps most exactly where a fixed table can't adapt: heavy rain (−49% error), holidays (−35%),
-rain in general (−24%) and rush hours (−20%). It adds nothing at night, when there are barely any pickups to predict.</figcaption></figure>
+rain in general (−24%) and rush hours (−20%). It adds nothing at night, when there are barely any pickups to predict.
+<strong>Caveat:</strong> the rain gains assume the model knows the actual rain. The stress test below shows they depend entirely on that.</figcaption></figure>
 
 <figure><img src="figures/feature_importance.png" alt="Bar chart of LightGBM feature importance. Same-hour average over the past 7 days dominates at 66 percent.">
 <figcaption>Two-thirds of the model's predictive power comes from one input: the average for this hour over the last
@@ -229,6 +230,25 @@ uses, not what causes demand.</figcaption></figure>
 
 <figure><img src="figures/gain_by_station.png" alt="Bar chart of percent error reduction at each of 50 stations, all positive, from 4 to 35 percent.">
 <figcaption>Improvement at each station, sorted. The gain varies (4% to 35%) but is positive everywhere.</figcaption></figure>
+
+<h3>Stress test: what if the model doesn't know the weather?</h3>
+<p>The model above is given the weather that <em>actually happened</em>. A planner the night before only has a forecast,
+which is less accurate. To measure how much this flatters the results, we retrained LightGBM with every weather input removed,
+using the same split and test months. That is the worst case. A real forecast lands somewhere between the two columns.</p>
+<table>
+  <tr><th>Test hours</th><th class="n">Historical avg. MAE</th><th class="n">LightGBM, actual weather</th><th class="n">LightGBM, no weather</th></tr>
+  <tr><td>All (73,200)</td><td class="n">2.18</td><td class="n">1.82 (−16%)</td><td class="n">1.92 (−12%)</td></tr>
+  <tr><td>Dry hours (66,700)</td><td class="n">2.19</td><td class="n">1.85 (−16%)</td><td class="n">1.89 (−14%)</td></tr>
+  <tr><td>Rain &gt;0.1 mm/h (6,500)</td><td class="n">2.05</td><td class="n">1.57 (−24%)</td><td class="n">2.26 (+10%)</td></tr>
+  <tr><td>Heavy rain &gt;2 mm/h (1,650)</td><td class="n">2.26</td><td class="n">1.16 (−49%)</td><td class="n">3.12 (+38%)</td></tr>
+  <tr><td>Holidays (3,600)</td><td class="n">2.47</td><td class="n">1.61 (−35%)</td><td class="n">1.99 (−19%)</td></tr>
+  <tr><td>Rush hours (21,350)</td><td class="n">3.26</td><td class="n">2.59 (−20%)</td><td class="n">2.72 (−16%)</td></tr>
+</table>
+<div class="callout warn"><strong>What this changes.</strong> The overall advantage is robust. Even with no weather at all,
+LightGBM beats the lookup table by 12%, because most of its edge comes from tracking recent demand. The rain result is not robust.
+Without weather the model does <em>worse</em> than the lookup table in rain (+38% error in heavy rain). It expects a normal day
+from last week's pattern, while the yearly average at least includes some rainy days. So the "49% better in heavy rain" figure is
+an upper bound. It holds only as far as the rain forecast is right, and a deployed version must take a real weather forecast as input.</div>
 
 <!-- ============================================================ -->
 <h2 id="failures">6. Where it still fails</h2>
@@ -287,7 +307,8 @@ checks that <code>predict.py</code> reproduces the evaluated test-set prediction
   <li><strong>Pickups ≠ demand.</strong> As above, empty stations hide true demand. A better target would combine trip
     data with station-status (dock availability) logs.</li>
   <li><strong>Observed weather stands in for a forecast.</strong> In real use, tomorrow's weather comes from a forecast, which
-    is less accurate. So our results are somewhat optimistic, especially for the rain gains.</li>
+    is less accurate. The stress test in section 5 bounds the effect: the overall gain falls from 16% to 12% with no weather at all,
+    but the rain gains disappear. Testing with archived weather <em>forecasts</em> would pin down the realistic number.</li>
   <li><strong>One year, one test season.</strong> The test months (Oct–Nov) never appeared as a season in training. That makes
     the test realistic but limited. We can't say how it performs in summer or around semester start.</li>
   <li><strong>Top 50 stations only.</strong> These are busy, mostly MIT/Cambridge/Back Bay stations. Quieter stations,
@@ -299,8 +320,9 @@ checks that <code>predict.py</code> reproduces the evaluated test-set prediction
 
 <h2>9. Conclusion</h2>
 <p>A gradient-boosted tree model forecasts next-day hourly Bluebikes pickups about 16% more accurately than the
-historical-average lookup table an operator could use without AI. The improvement is statistically clear, holds at every station,
-and is largest in rain, on holidays and at rush hours. Those are the situations where a planner most needs help. The
+historical-average lookup table an operator could use without AI. The improvement is statistically clear and holds at every station.
+It survives a stress test with no weather information (12% better), because it comes mostly from tracking recent demand. The large
+gains in rain are real only if the model gets an accurate rain forecast. Without one, it does worse than the lookup table in rain. The
 model is not a solution on its own. It still misses event spikes, and it learns from data that hides demand at empty stations.
 The most valuable next steps are better data (dock availability, events), not a fancier model.</p>
 
@@ -311,6 +333,7 @@ python src/step1_aggregate.py    # trips → station-hour counts
 python src/step2_features.py     # weather, holidays, lag features
 python src/step3_train_eval.py   # baselines + models, metrics
 python src/step4_analysis.py     # error analysis + figures on this page
+python src/step5_weather_ablation.py  # stress test: model with no weather inputs
 python -m unittest discover tests</code></pre>
 <p>Full instructions are in the repository's <a href="https://github.com/mingzhang25/mingzhan-15561-hw4-bluebikes-demand-forecast#readme">README</a>.</p>
 
