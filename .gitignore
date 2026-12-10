@@ -1,0 +1,18 @@
+# Raw Bluebikes trip files are ~1.1 GB: re-create with `python download_data.py`.
+data/raw/*
+!data/raw/weather_boston_hourly.json
+*.part
+
+# Course materials and personal notes: do not publish
+*.docx
+*.pptx
+*.pdf
+notes/
+
+# Python / OS clutter
+__pycache__/
+*.pyc
+.venv/
+.DS_Store
+Thumbs.db
+desktop.ini

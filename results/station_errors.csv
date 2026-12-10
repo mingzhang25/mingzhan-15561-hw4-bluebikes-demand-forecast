@@ -1,0 +1,51 @@
+station_id,mean_pickups,mae_hist_avg,mae_lightgbm,gain_pct,name
+D32005,2.808,1.569,1.512,3.614,Copley Square - Dartmouth St at Boylston St
+M32067,2.083,1.273,1.224,3.859,Berkshire Street at Cambridge Street
+A32053,2.35,1.48,1.404,5.124,Valenti Way at Haverhill St
+B32008,2.481,1.429,1.349,5.561,Boston City Hall - 28 State St
+A32010,2.681,1.441,1.36,5.62,South Station - 700 Atlantic Ave
+C32036,2.693,1.449,1.35,6.854,Seaport Blvd at Sleeper St
+M32022,3.281,1.631,1.513,7.232,Lower Cambridgeport at Magazine St / Riverside Rd
+M32081,2.916,1.418,1.307,7.829,Gore Street at Lambert Street
+M32062,3.085,1.71,1.563,8.621,Inman Square at Springfield St.
+D32010,2.708,1.571,1.428,9.082,Cross St at Hanover St
+D32046,2.955,1.676,1.52,9.294,Boylston St at Exeter St
+D32000,3.514,1.731,1.564,9.626,Cambridge St at Joy St
+M32012,3.587,1.809,1.634,9.651,Central Sq Post Office / Cambridge City Hall at Mass Ave / Pleasant St
+D32013,3.913,1.81,1.628,10.054,Boylston St at Berkeley St
+D32019,3.066,1.649,1.48,10.236,Chinatown T Stop
+M32063,2.759,1.583,1.417,10.453,Sennott Park Broadway at Norfolk Street
+D32006,2.977,1.677,1.491,11.108,Lewis Wharf at Atlantic Ave
+B32034,3.801,2.041,1.811,11.254,Boylston St at Jersey St
+M32013,3.341,1.75,1.551,11.336,Cambridge Main Library at Broadway / Trowbridge St
+M32073,3.684,1.823,1.615,11.401,955 Mass Ave
+M32002,3.135,1.679,1.485,11.551,One Kendall Square at Hampshire St / Portland St
+M32070,3.199,1.81,1.596,11.83,MIT Carleton St at Amherst St
+D32024,3.921,2.171,1.911,11.956,Beacon St at Charles St
+B32015,3.889,1.907,1.677,12.067,Landmark Center - Brookline Ave at Park Dr
+M32041,5.037,2.226,1.953,12.27,MIT Pacific St at Purrington St
+M32071,3.26,1.961,1.717,12.452,MIT Hayward St at Amherst St
+M32085,4.818,2.25,1.961,12.848,Mass Ave/Lafayette Square
+M32017,3.49,1.876,1.635,12.85,Harvard Square at Brattle St / Eliot St
+C32003,2.936,1.538,1.34,12.874,Back Bay T Stop - Dartmouth St at Stuart St
+M32042,6.974,3.778,3.26,13.694,MIT Vassar St
+A32004,3.633,1.908,1.644,13.84,Longwood Ave at Binney St
+M32004,4.049,1.964,1.688,14.077,Kendall T
+M32005,4.094,2.141,1.836,14.269,MIT Stata Center at Vassar St / Main St
+D32016,4.865,2.349,2.011,14.382,Charles Circle - Charles St at Cambridge St
+M32061,4.292,2.244,1.921,14.383,Mass Ave at Albany St
+M32029,3.452,1.695,1.446,14.676,Porter Square Station
+B32005,4.514,2.268,1.893,16.512,Christian Science Plaza - Massachusetts Ave at Westland Ave
+M32037,5.245,2.913,2.389,18.005,Ames St at Main St
+M32038,4.005,2.412,1.958,18.829,Harvard University River Houses at DeWolfe St / Cowperthwaite St
+B32016,6.5,3.139,2.505,20.214,Beacon St at Massachusetts Ave
+C32008,5.478,2.564,2.045,20.246,Boylston St at Fairfield St
+D32017,3.281,2.07,1.649,20.357,Mugar Way at Beacon St
+A32046,2.943,2.159,1.701,21.241,Canal St at Causeway St
+M32011,8.691,3.351,2.533,24.409,Central Square at Mass Ave / Essex St
+M32018,7.682,3.556,2.665,25.074,Harvard Square at Mass Ave/ Dunster
+M32006,11.352,5.119,3.781,26.131,MIT at Mass Ave / Amherst St
+B32002,4.812,2.624,1.934,26.282,Ruggles T Stop - Columbus Ave at Melnea Cass Blvd
+B32065,8.587,3.78,2.658,29.686,Massachusetts Ave at Boylston St.
+A32002,6.201,3.529,2.384,32.434,Commonwealth Ave at Agganis Way
+B32062,6.421,3.583,2.339,34.724,Forsyth St at Huntington Ave

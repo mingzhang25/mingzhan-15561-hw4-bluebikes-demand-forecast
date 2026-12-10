@@ -1,0 +1,321 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Forecasting Bluebikes Demand: Can ML Beat the Lookup Table?</title>
+<style>
+  :root {
+    --ink: #191919; --ink2: #555; --muted: #777; --line: #e4e4e4; --bg: #fbfbfa;
+    --card: #fff; --blue: #257de0; --orange: #e0601f; --soft-blue: #eef5fd; --soft-orange: #fdf1ea;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--ink);
+         font: 17px/1.6 system-ui, -apple-system, "Segoe UI", sans-serif; }
+  main { max-width: 820px; margin: 0 auto; padding: 48px 22px 80px; }
+  header { border-bottom: 1px solid var(--line); padding-bottom: 28px; margin-bottom: 12px; }
+  .kicker { color: var(--blue); font-weight: 600; font-size: 14px; letter-spacing: .04em; text-transform: uppercase; }
+  h1 { font-size: 36px; line-height: 1.15; margin: 8px 0 14px; letter-spacing: -.01em; }
+  .dek { font-size: 19px; color: var(--ink2); margin: 0; }
+  .meta { color: var(--muted); font-size: 14px; margin-top: 16px; }
+  h2 { font-size: 24px; margin: 52px 0 10px; padding-top: 8px; }
+  h3 { font-size: 18px; margin: 28px 0 6px; }
+  p, li { color: #222; }
+  a { color: var(--blue); }
+  nav { font-size: 14px; color: var(--muted); margin: 18px 0 0; }
+  nav a { color: var(--ink2); text-decoration: none; border-bottom: 1px solid var(--line); margin-right: 12px; white-space: nowrap; }
+  .tiles { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin: 28px 0 8px; }
+  .tile { background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 16px 18px; }
+  .tile .num { font-size: 32px; font-weight: 700; line-height: 1.1; }
+  .tile .lbl { font-size: 14px; color: var(--ink2); margin-top: 4px; }
+  figure { margin: 22px 0 26px; background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 14px; }
+  figure img { width: 100%; height: auto; display: block; }
+  figcaption { font-size: 14px; color: var(--ink2); margin-top: 8px; }
+  table { border-collapse: collapse; width: 100%; font-size: 15px; margin: 14px 0 6px; background: var(--card); }
+  th, td { text-align: left; padding: 8px 10px; border-bottom: 1px solid var(--line); vertical-align: top; }
+  th { font-size: 13px; color: var(--ink2); font-weight: 600; text-transform: uppercase; letter-spacing: .03em; }
+  td.n, th.n { text-align: right; font-variant-numeric: tabular-nums; }
+  tr.best td { background: var(--soft-blue); font-weight: 600; }
+  .callout { background: var(--soft-blue); border-left: 4px solid var(--blue); padding: 12px 16px; border-radius: 0 8px 8px 0; margin: 18px 0; }
+  .callout.warn { background: var(--soft-orange); border-color: var(--orange); }
+  .split { display: flex; height: 34px; border-radius: 6px; overflow: hidden; font-size: 13px; margin: 14px 0 4px; gap: 2px; }
+  .split div { display: flex; align-items: center; justify-content: center; color: #fff; }
+  .split-legend { font-size: 13px; color: var(--muted); }
+  pre { background: #1e1e1e; color: #eaeaea; padding: 14px 16px; border-radius: 8px; overflow-x: auto; font-size: 13.5px; line-height: 1.5; }
+  code { font-family: ui-monospace, Consolas, monospace; font-size: .9em; }
+  p code, li code, td code { background: #f0f0ee; padding: 1px 5px; border-radius: 4px; }
+  .io { display: grid; grid-template-columns: 1fr 40px 1fr; align-items: center; gap: 8px; margin: 16px 0; }
+  .io .box { background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 12px 14px; font-size: 15px; }
+  .io .box b { display: block; margin-bottom: 4px; }
+  .io .arrow { text-align: center; font-size: 22px; color: var(--muted); }
+  footer { margin-top: 60px; border-top: 1px solid var(--line); padding-top: 18px; font-size: 14px; color: var(--muted); }
+  @media (max-width: 640px) {
+    h1 { font-size: 28px; } .tiles { grid-template-columns: 1fr; }
+    .io { grid-template-columns: 1fr; } .io .arrow { transform: rotate(90deg); }
+  }
+</style>
+</head>
+<body>
+<main>
+
+<header>
+  <div class="kicker">15.561 · HW4 · AI-assisted ML project</div>
+  <h1>Forecasting Bluebikes demand: can machine learning beat the lookup table?</h1>
+  <p class="dek">A model that predicts tomorrow's hourly bike pickups at Boston's 50 busiest
+  Bluebikes stations, tested against the simple "same time last year" averages an operator could use without any AI.</p>
+  <div class="meta">Data: 4.7 million Bluebikes trips, Dec 2025 – Nov 2026 ·
+    Code: <a href="https://github.com/mingzhang25/mingzhan-15561-hw4-blubikes-demand-forecast">GitHub repository</a></div>
+  <nav>
+    <a href="#problem">Problem</a><a href="#data">Data</a><a href="#model">Model</a>
+    <a href="#evaluation">Evaluation</a><a href="#results">Results</a><a href="#failures">Where it fails</a>
+    <a href="#errors">Error handling</a><a href="#limits">Limitations</a>
+  </nav>
+</header>
+
+<div class="tiles">
+  <div class="tile"><div class="num">−16%</div><div class="lbl">forecast error vs. the non-AI baseline on held-out months (95% CI: −14% to −19%)</div></div>
+  <div class="tile"><div class="num">50 / 50</div><div class="lbl">stations where the model beat the baseline</div></div>
+  <div class="tile"><div class="num">−49%</div><div class="lbl">error in heavy rain, where fixed averages fail the most</div></div>
+</div>
+
+<!-- ============================================================ -->
+<h2 id="problem">1. The problem</h2>
+<p>Bike-share systems constantly fall out of balance. Stations near MIT and Kendall empty out by the evening
+rush, and riders arriving there find no bikes. Bluebikes runs trucks and crews that move bikes overnight and during the day,
+but a crew can only be in one place at a time. To plan tomorrow's routes, the operator needs to know
+<strong>how many bikes will be picked up at each station, hour by hour, tomorrow</strong>.</p>
+<p>That is the decision this project supports. The user is a <strong>rebalancing planner</strong> who looks at
+tomorrow's forecast the night before and decides where to stage bikes.</p>
+
+<h3>Why this is a prediction problem, not a causal one</h3>
+<p>In class we separated "umbrella" problems, where you only need to <em>predict</em> the outcome (will it rain?
+then take an umbrella), from "rain dance" problems, where you need to know what <em>causes</em> it. Rebalancing is an
+umbrella problem. The planner cannot change the weather or the day of the week. They only need an accurate forecast of
+demand to act on. So a model that predicts well is useful even if it cannot tell us why demand rises. We make
+no causal claims. Statements like "rain is associated with fewer pickups" describe patterns the model uses, not
+effects of an intervention.</p>
+
+<h3>Could this be done without AI?</h3>
+<p>Yes, and that is the honest comparison. The obvious non-AI approach is a <strong>lookup table</strong>: for each
+station, day of the week and hour, forecast the historical average number of pickups. It is transparent and
+cheap, and it captures most of the daily rhythm. Its weakness is that it is fixed. It cannot react to a rainstorm, a
+holiday, a cold snap or a station whose demand has been creeping up for weeks. Machine learning can combine
+recent demand, weather and calendar effects, and learn how they interact (rain at 8am on a weekday matters
+differently than rain at 2pm on a Sunday). The question is whether that flexibility actually produces better
+forecasts on data the model has never seen.</p>
+
+<!-- ============================================================ -->
+<h2 id="data">2. Data</h2>
+<table>
+  <tr><th>Source</th><th>What we used</th><th>Link</th></tr>
+  <tr><td>Bluebikes trip history</td><td>Every trip, Dec 2025 – Nov 2026 (12 monthly files, 4.7M trips): start time and start station</td>
+      <td><a href="https://s3.amazonaws.com/hubway-data/index.html">hubway-data</a> (via <a href="https://bluebikes.com/system-data">bluebikes.com/system-data</a>)</td></tr>
+  <tr><td>Hourly weather, Boston</td><td>Temperature, precipitation, snowfall, wind (8,760 hours, no gaps)</td>
+      <td><a href="https://open-meteo.com/en/docs/historical-weather-api">Open-Meteo historical API</a></td></tr>
+  <tr><td>Public holidays</td><td>US federal + Massachusetts holidays</td>
+      <td><a href="https://pypi.org/project/holidays/">Python <code>holidays</code> package</a></td></tr>
+</table>
+<p><strong>Preparation.</strong> We counted trip starts per station per hour, including explicit zeros for hours
+with no pickups. We kept the <strong>50 busiest stations</strong>, which together account for 31% of all docked
+pickups. Busiest was ranked using the training months only, so the choice of stations doesn't peek at test data.
+About 2,800 trips (0.06%) had no start station (e.g., e-bikes picked up away from a dock) or an unreadable time and were
+dropped. The result is 50 stations × 8,760 hours = 438,000 station-hours.</p>
+
+<!-- ============================================================ -->
+<h2 id="model">3. The model</h2>
+<div class="io">
+  <div class="box"><b>Input (known the night before)</b>
+    Station · hour of day · day of week · holiday/weekend flag · weather for that hour ·
+    pickups at that station 1 day ago, 1 week ago, average of the same hour over the past 7 days, yesterday's total</div>
+  <div class="arrow">→</div>
+  <div class="box"><b>Output</b>
+    Forecast number of pickups for each of the 24 hours of tomorrow at that station.
+    <br><b style="margin-top:8px">Label it learns from</b> The actual pickup count in that hour.</div>
+</div>
+<p>All demand-history inputs are lagged by at least 24 hours, so the model never uses information from the day it is
+forecasting. This mirrors how a planner would use it the night before.</p>
+
+<h3>Models compared</h3>
+<table>
+  <tr><th>Method</th><th>Type</th><th>Why include it</th></tr>
+  <tr><td>Historical average</td><td>Non-AI baseline</td><td>The lookup table described above. The realistic "no-AI" option.</td></tr>
+  <tr><td>Same hour last week</td><td>Non-AI baseline</td><td>Even simpler. Copy last week's count.</td></tr>
+  <tr><td>Ridge regression</td><td>ML (linear)</td><td>Interpretable, fast. Tests whether a simple model with the same inputs is enough.</td></tr>
+  <tr><td><strong>LightGBM</strong> (gradient-boosted trees)</td><td>ML (nonlinear)</td><td>Our chosen model.</td></tr>
+</table>
+
+<h3>Why LightGBM over the alternatives</h3>
+<ul>
+  <li><strong>vs. linear regression (ridge):</strong> demand is driven by <em>interactions</em>. Rain cuts
+    weekday-evening commuting differently than weekend leisure riding, and a busy station's peaks scale differently than a
+    quiet one's. A linear model adds effects together. Trees learn the combinations directly. The cost is
+    interpretability: we can't read one coefficient per input. We partly offset this with feature-importance analysis.</li>
+  <li><strong>vs. deep learning (e.g., an LSTM or transformer forecaster):</strong> with one year of hourly data from
+    50 stations, a neural network adds tuning effort and training time without a clear benefit. Boosted trees are
+    widely seen as the strong default for tabular forecasting at this scale. They train in seconds on a laptop and
+    handle missing values and categorical inputs natively.</li>
+  <li><strong>vs. a classical time-series model per station (e.g., seasonal ARIMA):</strong> that would mean 50
+    separate models that can't share what they learn about weather or holidays across stations. One pooled
+    model learns "rain lowers demand" from all stations at once.</li>
+  <li><strong>Loss function:</strong> we trained LightGBM with a <em>Poisson</em> objective, which suits count
+    data (non-negative, variance growing with the mean) better than squared error.</li>
+</ul>
+
+<!-- ============================================================ -->
+<h2 id="evaluation">4. How we evaluated it</h2>
+<p><strong>Split by time, not at random.</strong> Randomly shuffling hours into train and test would let the model
+"see the future" (e.g., train on Oct 14 and test on Oct 13). Instead we split chronologically:</p>
+<div class="split" aria-label="Timeline: train Dec to Aug, validation Sep, test Oct to Nov">
+  <div style="flex:9; background:#8a8a8a">Train · Dec 2025 – Aug 2026</div>
+  <div style="flex:1; background:#f2a600; color:#111">Valid · Sep</div>
+  <div style="flex:2; background:var(--blue)">Test · Oct – Nov</div>
+</div>
+<p class="split-legend">The first 8 days of December are dropped from every method because the history features need a full prior week.</p>
+<ol>
+  <li>Fit each method on the training months. Use September to choose LightGBM's number of trees (early stopping).</li>
+  <li>Refit every method (baselines included) on train + validation, then score <strong>once</strong> on October–November
+    (73,200 station-hours the models never saw during development).</li>
+</ol>
+
+<h3>Metrics</h3>
+<ul>
+  <li><strong>MAE (mean absolute error)</strong>, our main metric: the average number of bikes the forecast is off
+    by per station-hour. It is in units a planner understands ("off by about 2 bikes an hour").</li>
+  <li><strong>RMSE</strong>: like MAE but punishes big misses more. Big misses (a station empty at rush hour) are
+    the costly ones for rebalancing.</li>
+  <li><strong>Out-of-sample R²</strong>: share of the variation in hourly pickups explained, as in the Fragile
+    Families discussion in class. Note that R² = 0 is "predict the average", which is a low bar here. That is why we
+    compare against a real baseline.</li>
+  <li><strong>Is the gap real?</strong> We bootstrapped the 61 test <em>days</em> (resampling whole days, because hours
+    within a day are correlated) 2,000 times to get a 95% confidence interval for the improvement.</li>
+</ul>
+
+<!-- ============================================================ -->
+<h2 id="results">5. Results</h2>
+<table>
+  <tr><th>Method</th><th class="n">MAE</th><th class="n">RMSE</th><th class="n">R²</th></tr>
+  <tr><td>Historical average (non-AI)</td><td class="n">2.18</td><td class="n">3.56</td><td class="n">0.53</td></tr>
+  <tr><td>Same hour last week (non-AI)</td><td class="n">2.62</td><td class="n">4.20</td><td class="n">0.35</td></tr>
+  <tr><td>Ridge regression</td><td class="n">2.00</td><td class="n">3.10</td><td class="n">0.65</td></tr>
+  <tr class="best"><td>LightGBM</td><td class="n">1.82</td><td class="n">2.86</td><td class="n">0.70</td></tr>
+</table>
+<p style="font-size:14px;color:var(--muted)">Test set: Oct–Nov 2026, 50 stations, 73,200 station-hours. Average actual pickups: 4.2 per station-hour.
+Validation (Sep) showed the same ranking: LightGBM MAE 2.00 vs. historical average 2.68.</p>
+
+<figure><img src="figures/mae_by_method.png" alt="Bar chart of mean absolute error by method: historical average 2.18, same hour last week 2.62, ridge 2.00, LightGBM 1.82.">
+<figcaption>Both ML models beat both non-AI baselines. LightGBM is best on every metric.</figcaption></figure>
+
+<div class="callout"><strong>Does the AI beat the non-AI approach?</strong> Yes. LightGBM reduces average error by
+0.36 pickups per station-hour (16%) compared with the historical-average lookup table. The 95% bootstrap confidence interval
+is 0.29 to 0.43 (a 14–19% reduction), and LightGBM was better in all 2,000 resamples. It also beat the baseline at
+every one of the 50 stations. The gap over ridge regression (2.00 → 1.82) shows that the nonlinear model adds value beyond
+simply having the same inputs.</div>
+
+<figure><img src="figures/example_week.png" alt="Line chart of one week at MIT Mass Ave station showing actual pickups, historical average and LightGBM forecasts.">
+<figcaption>One test week at the busiest station. The historical average (orange) repeats the same shape every day.
+LightGBM (blue) tracks the higher fall-semester level. Neither catches the sharp spike on Monday Oct 12 (a holiday).
+On Tuesday at 5pm the actual count drops to 0 while LightGBM expects about 37. That is the empty-station problem described in section 6.</figcaption></figure>
+
+<h3>Where does the improvement come from?</h3>
+<figure><img src="figures/mae_by_condition.png" alt="Grouped bar chart of error by condition for historical average and LightGBM.">
+<figcaption>The model helps most exactly where a fixed table can't adapt: heavy rain (−49% error), holidays (−35%),
+rain in general (−24%) and rush hours (−20%). It adds nothing at night, when there are barely any pickups to predict.</figcaption></figure>
+
+<figure><img src="figures/feature_importance.png" alt="Bar chart of LightGBM feature importance. Same-hour average over the past 7 days dominates at 66 percent.">
+<figcaption>Two-thirds of the model's predictive power comes from one input: the average for this hour over the last
+7 days. Much of the gain is from <em>keeping up with recent demand levels</em> (e.g., students returning in the fall),
+which a year-old lookup table cannot do. Weather and calendar inputs add the rest. Note: importance shows what the model
+uses, not what causes demand.</figcaption></figure>
+
+<figure><img src="figures/gain_by_station.png" alt="Bar chart of percent error reduction at each of 50 stations, all positive, from 4 to 35 percent.">
+<figcaption>Improvement at each station, sorted. The gain varies (4% to 35%) but is positive everywhere.</figcaption></figure>
+
+<!-- ============================================================ -->
+<h2 id="failures">6. Where it still fails</h2>
+<figure><img src="figures/mae_by_hour.png" alt="Line chart of forecast error by hour of day for both methods, peaking around 5pm.">
+<figcaption>Errors are largest at the evening rush (about 3.6 bikes per hour at 5pm). LightGBM narrows the gap at every daytime hour but doesn't close it.</figcaption></figure>
+<ul>
+  <li><strong>Empty stations look like zero demand.</strong> The largest misses include hours like 5pm on Oct 13 at
+    MIT Mass Ave: the model forecast ~37 pickups, the data shows 0. The station was almost certainly empty or offline.
+    Our data records <em>pickups</em>, which equal demand only when bikes are available. So the model is evaluated
+    against a target that undercounts demand exactly when rebalancing matters most.</li>
+  <li><strong>Events.</strong> Ames St at Main St (Kendall) has several of the 20 largest errors, in both directions
+    (82 actual vs. 46 forecast; 10 actual vs. 50 forecast). These are likely event- or schedule-driven surges the model has no data on.</li>
+  <li><strong>Sharp one-hour spikes</strong> (class changes, events) are smoothed over. The model predicts the typical level, not the peak.</li>
+  <li><strong>Cold weather:</strong> only a 4% gain below 5 °C. Cold months are thinly represented and demand is low,
+    and the test period's cold days come at the very end (late November).</li>
+</ul>
+
+<!-- ============================================================ -->
+<h2 id="errors">7. Handling errors and unexpected inputs</h2>
+<p>The repository includes a command-line tool, <code>src/predict.py</code>, that produces tomorrow's 24-hour forecast for any
+covered station. It validates every input and fails with a clear message (exit code 2) rather than producing a silent
+wrong answer:</p>
+<pre><code>$ python src/predict.py --station Fenway --date 2026-11-15
+Input error: Unknown station 'Fenway'. The model covers only the 50 busiest stations
+(see data/processed/stations.csv).
+
+$ python src/predict.py --station MIT --date 2026-11-01
+Input error: 'MIT' matches 6 stations: M32006 (MIT at Mass Ave / Amherst St); M32042 (MIT Vassar St); ...
+Be more specific.
+
+$ python src/predict.py --station M32006 --date 2026-12-01
+Input error: No weather on file for 2026-12-01: pass both --temp (°C) and --precip (mm/hour),
+e.g. from a weather forecast.
+
+$ python src/predict.py --station M32006 --date 2026-12-01 --temp 300 --precip 0
+Input error: temp=300.0 is outside the plausible range [-40.0, 50.0].</code></pre>
+<table>
+  <tr><th>Unexpected input</th><th>What happens</th></tr>
+  <tr><td>Unknown, empty or ambiguous station</td><td>Rejected, with close matches or the list of candidates</td></tr>
+  <tr><td>Malformed or impossible date (<code>11/15/2026</code>, <code>2026-02-30</code>)</td><td>Rejected: must be YYYY-MM-DD</td></tr>
+  <tr><td>Date without 7 days of prior history, or beyond tomorrow</td><td>Rejected with the supported date range</td></tr>
+  <tr><td>Future date with no weather on file</td><td>Asks for forecast temperature and precipitation</td></tr>
+  <tr><td>Implausible or NaN weather values</td><td>Rejected with the allowed range</td></tr>
+  <tr><td>Date inside the training period</td><td>Works, but warns that accuracy there is optimistic</td></tr>
+  <tr><td>Missing data or model files</td><td>Stops (exit code 3) and says which pipeline step to run</td></tr>
+  <tr><td>Negative model output</td><td>Clipped to 0 (pickups can't be negative)</td></tr>
+</table>
+<p>The pipeline itself also guards its data: rows with no start station or an unreadable timestamp are dropped and counted,
+daylight-saving duplicate hours in the weather are removed, gaps would be interpolated (none occurred), and assertions stop
+the run if a join leaves missing values. <code>tests/test_predict.py</code> has 15 automated tests covering these cases. One of them
+checks that <code>predict.py</code> reproduces the evaluated test-set predictions exactly.</p>
+
+<!-- ============================================================ -->
+<h2 id="limits">8. Limitations</h2>
+<ul>
+  <li><strong>Pickups ≠ demand.</strong> As above, empty stations hide true demand. A better target would combine trip
+    data with station-status (dock availability) logs.</li>
+  <li><strong>Observed weather stands in for a forecast.</strong> In real use, tomorrow's weather comes from a forecast, which
+    is less accurate. So our results are somewhat optimistic, especially for the rain gains.</li>
+  <li><strong>One year, one test season.</strong> The test months (Oct–Nov) never appeared as a season in training. That makes
+    the test realistic but limited. We can't say how it performs in summer or around semester start.</li>
+  <li><strong>Top 50 stations only.</strong> These are busy, mostly MIT/Cambridge/Back Bay stations. Quieter stations,
+    which are most of the network, may behave differently, and the model has never seen them.</li>
+  <li><strong>No events or academic calendar.</strong> Several of the busiest stations follow the MIT and Harvard calendars
+    and local events. Adding them is the most promising next step.</li>
+  <li><strong>Pickups only.</strong> Rebalancing also depends on drop-offs (bikes arriving). A full planning tool would forecast both.</li>
+</ul>
+
+<h2>9. Conclusion</h2>
+<p>A gradient-boosted tree model forecasts next-day hourly Bluebikes pickups about 16% more accurately than the
+historical-average lookup table an operator could use without AI. The improvement is statistically clear, holds at every station,
+and is largest in rain, on holidays and at rush hours. Those are the situations where a planner most needs help. The
+model is not a solution on its own. It still misses event spikes, and it learns from data that hides demand at empty stations.
+The most valuable next steps are better data (dock availability, events), not a fancier model.</p>
+
+<h2>Reproduce these results</h2>
+<pre><code>pip install -r requirements.txt
+python download_data.py          # ~300 MB from Bluebikes + Open-Meteo
+python src/step1_aggregate.py    # trips → station-hour counts
+python src/step2_features.py     # weather, holidays, lag features
+python src/step3_train_eval.py   # baselines + models, metrics
+python src/step4_analysis.py     # error analysis + figures on this page
+python -m unittest discover tests</code></pre>
+<p>Full instructions are in the repository's <a href="https://github.com/mingzhang25/mingzhan-15561-hw4-blubikes-demand-forecast#readme">README</a>.</p>
+
+<footer>Built for MIT 15.561 (Fall 2026), HW4, with an AI coding agent (Claude Code). The reflection on that process is submitted separately.
+Data: Bluebikes trip history (public), Open-Meteo.</footer>
+</main>
+</body>
+</html>

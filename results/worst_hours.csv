@@ -1,0 +1,21 @@
+hour,name,pickups,lightgbm,baseline_hist_avg,temperature_2m,precipitation,is_holiday
+2026-10-13 18:00,Ames St at Main St,56,7.4,14.3,14.8,1.4,0
+2026-11-05 17:00,Ames St at Main St,10,49.9,26.2,20.0,0.0,0
+2026-10-13 17:00,MIT at Mass Ave / Amherst St,0,37.5,23.8,15.6,0.3,0
+2026-10-17 15:00,Harvard University River Houses at DeWolfe St / Cowperthwaite St,45,7.8,4.7,9.4,0.0,0
+2026-10-14 17:00,Ames St at Main St,82,46.4,27.7,19.9,0.0,0
+2026-10-22 17:00,Ames St at Main St,14,48.2,26.2,13.0,0.0,0
+2026-10-03 16:00,MIT at Mass Ave / Amherst St,59,25.9,13.4,16.0,0.0,0
+2026-11-02 08:00,MIT Vassar St,0,32.3,14.9,9.7,0.0,0
+2026-11-23 17:00,Ames St at Main St,4,35.7,21.0,14.9,0.0,0
+2026-10-03 17:00,MIT at Mass Ave / Amherst St,55,24.2,16.9,15.2,0.0,0
+2026-11-01 08:00,Harvard University River Houses at DeWolfe St / Cowperthwaite St,31,1.2,1.1,3.3,0.0,0
+2026-11-03 17:00,MIT at Mass Ave / Amherst St,0,29.7,23.8,18.1,0.2,0
+2026-10-13 16:00,MIT at Mass Ave / Amherst St,1,30.7,18.2,16.0,0.0,0
+2026-10-18 15:00,Harvard University River Houses at DeWolfe St / Cowperthwaite St,40,11.0,5.7,11.6,0.0,0
+2026-10-05 18:00,Ames St at Main St,45,16.1,13.9,14.2,0.0,0
+2026-11-03 16:00,MIT at Mass Ave / Amherst St,0,28.7,18.2,20.1,0.0,0
+2026-10-04 15:00,Beacon St at Charles St,33,4.5,6.5,15.1,0.8,0
+2026-11-05 16:00,Ames St at Main St,13,41.1,20.2,20.6,0.0,0
+2026-10-02 15:00,MIT at Mass Ave / Amherst St,47,19.1,15.4,26.2,0.9,0
+2026-11-03 19:00,MIT at Mass Ave / Amherst St,0,27.6,16.6,17.2,0.0,0
