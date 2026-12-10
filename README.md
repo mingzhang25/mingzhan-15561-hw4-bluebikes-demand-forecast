@@ -4,7 +4,7 @@ Next-day, hourly forecasts of bike pickups at Boston's 50 busiest Bluebikes
 stations. A LightGBM model is compared against two non-AI baselines and a
 linear model on held-out months.
 
-**Webpage with full write-up:** https://mingzhang25.github.io/mingzhan-15561-hw4-blubikes-demand-forecast/
+**Webpage with full write-up:** https://mingzhang25.github.io/mingzhan-15561-hw4-bluebikes-demand-forecast/
 
 | Method (test: Oct–Nov 2026) | MAE | RMSE | R² |
 |---|---|---|---|
